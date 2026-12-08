@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f5f8ff">
+  <title>가~하 낱말 놀이터</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <section id="home" class="page home-page">
+      <div class="home-mark" aria-hidden="true">가</div>
+      <p class="eyebrow">오늘도 한 글자씩 쑥쑥!</p>
+      <h1>가~하 낱말 놀이터</h1>
+      <p class="home-description">글자부터 낱말까지 차근차근 익혀요.</p>
+      <p id="load-status" class="load-status" aria-live="polite">학습 단어를 불러오는 중...</p>
+      <div class="stage-menu">
+        <button class="stage-menu-card" data-stage="1" disabled>
+          <span class="stage-number">1단계</span>
+          <span class="stage-name">글자 카드</span>
+          <span class="stage-hint">가~하를 눌러 소리 내어 읽어요</span>
+        </button>
+        <button class="stage-menu-card" data-stage="2" disabled>
+          <span class="stage-number">2단계</span>
+          <span class="stage-name">낱말 카드</span>
+          <span class="stage-hint">글자가 들어간 낱말을 살펴봐요</span>
+        </button>
+        <button class="stage-menu-card" data-stage="3" disabled>
+          <span class="stage-number">3단계</span>
+          <span class="stage-name">글자 찾기</span>
+          <span class="stage-hint">글자가 들어간 낱말 3개를 찾아요</span>
+        </button>
+        <button class="stage-menu-card" data-stage="4" disabled>
+          <span class="stage-number">4단계</span>
+          <span class="stage-name">낱말 비 게임</span>
+          <span class="stage-hint">바닥에 닿기 전에 톡 눌러요</span>
+        </button>
+      </div>
+    </section>
+
+    <section id="lesson" class="page lesson-page hidden">
+      <header class="lesson-header">
+        <button id="home-button" class="icon-button home-button" aria-label="단계 선택 홈으로">⌂</button>
+        <div class="lesson-title">
+          <p id="stage-label" class="eyebrow"></p>
+          <h1 id="stage-title"></h1>
+          <p id="stage-instruction" class="stage-instruction"></p>
+        </div>
+      </header>
+      <div id="syllable-picker" class="syllable-picker" aria-label="학습할 글자 선택"></div>
+      <div id="stage-content" class="stage-content"></div>
+    </section>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>
