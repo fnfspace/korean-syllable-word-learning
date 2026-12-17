@@ -1,4 +1,6 @@
 # Add one learning syllable per line: syllable|word, word, word
+# Blank lines are optional; syllables are grouped by vowel automatically.
+# Quiz words must contain their learning syllable; up to three are used in stage 3.
 가|가위, 가재, 가방, 가지
 나|나팔, 나사, 나비, 나무, 바나나
 다|다리미, 사다리, 다람쥐, 다리
@@ -13,3 +15,18 @@
 타|타조, 낙타, 타이어, 치타
 파|스파게티, 크레파스, 양파
 하|하마, 하늘, 하양, 낙하산
+
+거|캥거루, 자전거, 거위, 햄버거
+너|너구리
+더|두더지
+러|기러기, 롤러스케이트, 머플러
+머|할머니, 주머니, 머플러
+버|버섯, 햄버거, 비버
+서|경찰서, 소방서, 도서관
+어|인어, 문어, 타이어
+저|저고리, 저울, 저금통
+처|상처
+커|커튼, 커피
+터|컴퓨터, 놀이터, 햄스터
+퍼|슈퍼, 슬리퍼
+허|허수아비, 허리띠

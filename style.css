@@ -132,6 +132,28 @@ h1, h2, p { margin-top: 0; }
 }
 .icon-button:hover { color: var(--blue-dark); transform: scale(1.05); }
 
+.vowel-picker {
+  display: flex;
+  max-width: 780px;
+  gap: 8px;
+  margin: 10px auto 0;
+  padding: 3px 2px 6px;
+  overflow-x: auto;
+}
+.vowel-button {
+  flex: 0 0 auto;
+  padding: 9px 16px;
+  border: 2px solid #e5ebf5;
+  border-radius: 14px;
+  background: white;
+  color: var(--ink);
+  cursor: pointer;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.vowel-button:hover { border-color: #b6caff; }
+.vowel-button[aria-pressed="true"] { border-color: var(--blue); background: #eff4ff; color: var(--blue-dark); }
+
 .syllable-picker {
   display: grid;
   max-width: 780px;
@@ -265,6 +287,7 @@ h1, h2, p { margin-top: 0; }
 .card-arrow.next { right: max(24px, calc((100vw - 1060px) / 2)); }
 
 .quiz-panel { max-width: 850px; margin: 0 auto; text-align: center; }
+.quiz-notice { margin: 0 0 12px; color: #825a20; font-size: .9rem; }
 .quiz-status { margin: 0 0 16px; color: var(--blue); font-size: 1.1rem; font-weight: 800; }
 .word-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; }
 .word-option {
@@ -441,6 +464,8 @@ h1, h2, p { margin-top: 0; }
   .lesson-page { padding-top: 18px; }
   .lesson-header { min-height: 120px; padding: 0 36px; }
   .icon-button { top: 22px; left: 16px; width: 44px; height: 44px; }
+  .vowel-picker { margin-top: 4px; gap: 6px; }
+  .vowel-button { padding: 7px 12px; font-size: .9rem; }
   .syllable-picker { margin: 18px auto 20px; grid-template-columns: repeat(4, minmax(54px, 1fr)); gap: 8px; }
   .syllable-button { min-height: 58px; border-radius: 15px; font-size: 1.7rem; }
   .stage1-syllable-picker .syllable-button { min-height: 84px; border-radius: 18px; font-size: 3rem; }

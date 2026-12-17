@@ -1,16 +1,19 @@
 const syllablePicker = document.getElementById("syllable-picker");
+const vowelPicker = document.getElementById("vowel-picker");
 const stageContent = document.getElementById("stage-content");
 const homePage = document.getElementById("home");
 const lessonPage = document.getElementById("lesson");
 const stageTitles = {
   1: ["1단계 · 글자 카드", "글자를 눌러 소리 내어 읽어요"],
   2: ["2단계 · 낱말 카드", "글자가 들어간 낱말을 살펴봐요"],
-  3: ["3단계 · 글자 찾기", "글자가 들어간 낱말 3개를 찾아요"],
-  4: ["4단계 · 공통 글자 찾기", "낱말의 빈칸에 공통으로 들어갈 글자를 골라요"],
+  3: ["3단계 · 글자 찾기", "글자가 들어간 낱말을 찾아요"],
+  4: ["4단계 · 공통 글자 찾기", "낱말의 빈칸에 들어갈 글자를 골라요"],
   5: ["5단계 · 낱말 비 게임", "바닥에 닿기 전에 맞는 낱말을 눌러요"],
 };
 
 let wordGroups = new Map();
+let vowelGroups = new Map();
+let activeVowel = "";
 let activeStage = 1;
 let activeSyllable = "";
 let cardIndex = 0;
@@ -34,6 +37,8 @@ async function loadWords() {
     if (wordGroups.size === 0) {
       throw new Error("words.txt에 학습 단어가 없습니다.");
     }
+    vowelGroups = groupByVowel(wordGroups);
+    activeVowel = vowelGroups.keys().next().value;
     document.getElementById("load-status").remove();
     document.querySelectorAll(".stage-menu-card").forEach((button) => {
       button.disabled = false;
@@ -59,6 +64,44 @@ function parseWordFile(text) {
   return groups;
 }
 
+function groupByVowel(groups) {
+  const vowels = ["ㅏ", "ㅐ", "ㅑ", "ㅒ", "ㅓ", "ㅔ", "ㅕ", "ㅖ", "ㅗ", "ㅘ", "ㅙ", "ㅚ", "ㅛ", "ㅜ", "ㅝ", "ㅞ", "ㅟ", "ㅠ", "ㅡ", "ㅢ", "ㅣ"];
+  const result = new Map();
+  for (const [syllable, words] of groups) {
+    const code = syllable.charCodeAt(0) - 0xac00;
+    if (syllable.length !== 1 || code < 0 || code >= 11172 || code % 28 !== 0) {
+      throw new Error(`받침 없는 한글 글자가 아닙니다: ${syllable}`);
+    }
+    const vowel = vowels[Math.floor((code % 588) / 28)];
+    if (!result.has(vowel)) result.set(vowel, new Map());
+    result.get(vowel).set(syllable, words);
+  }
+  return result;
+}
+
+function renderVowelPicker() {
+  vowelPicker.replaceChildren();
+  for (const [vowel, groups] of vowelGroups) {
+    const syllables = [...groups.keys()];
+    const button = document.createElement("button");
+    button.className = "vowel-button";
+    button.type = "button";
+    button.textContent = `${vowel} ${syllables[0]}~${syllables[syllables.length - 1]}`;
+    button.setAttribute("aria-pressed", String(vowel === activeVowel));
+    button.addEventListener("click", () => {
+      if (vowel === activeVowel) return;
+      activeVowel = vowel;
+      openStage(activeStage);
+      vowelPicker.querySelector('[aria-pressed="true"]').focus();
+    });
+    vowelPicker.appendChild(button);
+  }
+}
+
+function currentWordGroups() {
+  return vowelGroups.get(activeVowel);
+}
+
 function openStage(stage, selectedSyllable = "") {
   stopGame();
   activeStage = stage;
@@ -71,18 +114,21 @@ function openStage(stage, selectedSyllable = "") {
   lessonPage.classList.toggle("stage5-page", stage === 5);
 
   const [title, instruction] = stageTitles[stage];
-  document.getElementById("stage-label").textContent = `가~하 · ${stage}단계`;
+  document.getElementById("stage-label").textContent = `${activeVowel} 계열 · ${stage}단계`;
   document.getElementById("stage-title").textContent = title;
   document.getElementById("stage-instruction").textContent = instruction;
 
+  renderVowelPicker();
   syllablePicker.replaceChildren();
   syllablePicker.classList.toggle("stage1-syllable-picker", stage === 1);
   syllablePicker.classList.toggle("hidden", stage === 4);
   if (stage !== 4) {
-    for (const syllable of wordGroups.keys()) {
+    for (const syllable of currentWordGroups().keys()) {
       const button = document.createElement("button");
       button.className = "syllable-button";
+      button.type = "button";
       button.textContent = syllable;
+      button.setAttribute("aria-pressed", "false");
       button.addEventListener("click", () => selectSyllable(syllable));
       syllablePicker.appendChild(button);
     }
@@ -101,7 +147,7 @@ function openStage(stage, selectedSyllable = "") {
       if (activeSyllable) openStage(2, activeSyllable);
     });
     stageContent.appendChild(nextButton);
-  } else if (selectedSyllable && wordGroups.has(selectedSyllable)) {
+  } else if (selectedSyllable && currentWordGroups().has(selectedSyllable)) {
     selectSyllable(selectedSyllable);
   }
 }
@@ -187,18 +233,19 @@ function showQuiz() {
   stageContent.replaceChildren();
   const targetWords = wordGroups.get(activeSyllable) || [];
   const distractors = [...new Set(
-    [...wordGroups.entries()]
+    [...currentWordGroups().entries()]
       .filter(([syllable]) => syllable !== activeSyllable)
       .flatMap(([, words]) => words)
       .filter((word) => !word.includes(activeSyllable)),
   )];
 
-  if (targetWords.length < 3 || distractors.length < 7) {
-    stageContent.innerHTML = '<p class="load-error">퀴즈를 만들 단어가 충분하지 않아요.</p>';
+  const validTargets = [...new Set(targetWords)].filter((word) => word.includes(activeSyllable));
+  if (validTargets.length === 0 || distractors.length < 7) {
+    stageContent.innerHTML = '<p class="load-error">퀴즈를 만들려면 선택한 글자가 들어간 낱말 1개 이상과 다른 낱말 7개가 필요해요.</p>';
     return;
   }
 
-  const correctWords = shuffle([...new Set(targetWords)]).slice(0, 3);
+  const correctWords = shuffle(validTargets).slice(0, 3);
   const options = shuffle([
     ...correctWords,
     ...shuffle(distractors).slice(0, 7),
@@ -210,7 +257,7 @@ function showQuiz() {
   const status = document.createElement("p");
   status.className = "quiz-status";
   status.setAttribute("aria-live", "polite");
-  status.textContent = `찾은 낱말 ${correctCount} / 3`;
+  status.textContent = `찾은 낱말 ${correctCount} / ${correctWords.length}`;
 
   const grid = document.createElement("div");
   grid.className = "word-grid";
@@ -225,9 +272,9 @@ function showQuiz() {
         button.disabled = true;
         button.classList.add("correct");
         correctCount += 1;
-        status.textContent = `찾은 낱말 ${correctCount} / 3`;
+        status.textContent = `찾은 낱말 ${correctCount} / ${correctWords.length}`;
         speak(option);
-        if (correctCount === 3) showQuizComplete(quiz);
+        if (correctCount === correctWords.length) showQuizComplete(quiz);
       } else {
         button.classList.remove("incorrect");
         void button.offsetWidth;
@@ -251,32 +298,39 @@ function showQuizComplete(quiz) {
 
 function startCommonLetterQuiz() {
   stageContent.replaceChildren();
-  const syllables = [...wordGroups.keys()];
+  const syllables = [...currentWordGroups().keys()];
   const missingWords = syllables.filter((syllable) => (
-    [...new Set(wordGroups.get(syllable))].filter((word) => word.includes(syllable)).length < 3
+    !wordGroups.get(syllable).some((word) => word.includes(syllable))
   ));
-  if (syllables.length < 4 || missingWords.length > 0) {
+  const eligible = syllables.filter((syllable) => !missingWords.includes(syllable));
+  if (syllables.length < 4 || eligible.length === 0) {
     const error = document.createElement("p");
     error.className = "load-error";
-    error.textContent = missingWords.length
-      ? `${missingWords.join(", ")} 글자의 낱말이 부족해요. 글자마다 서로 다른 낱말 3개 이상을 추가해 주세요.`
-      : "공통 글자 문제를 만들 글자가 4개 이상 필요해요.";
+    error.textContent = syllables.length < 4
+      ? "공통 글자 문제를 만들 글자가 이 계열에 4개 이상 필요해요."
+      : "글자가 들어간 낱말이 하나 이상 있는 글자가 필요해요.";
     stageContent.appendChild(error);
     return;
   }
 
-  showCommonLetterQuiz(shuffle(syllables), 0);
+  showCommonLetterQuiz(shuffle(eligible), 0, missingWords);
 }
 
-function showCommonLetterQuiz(order, index) {
+function showCommonLetterQuiz(order, index, missingWords) {
   stageContent.replaceChildren();
   const answer = order[index];
-  const syllables = [...wordGroups.keys()];
+  const syllables = [...currentWordGroups().keys()];
   const words = shuffle([...new Set(wordGroups.get(answer))].filter((word) => word.includes(answer))).slice(0, 4);
   const options = shuffle([answer, ...shuffle(syllables.filter((syllable) => syllable !== answer)).slice(0, 3)]);
 
   const panel = document.createElement("div");
   panel.className = "common-quiz quiz-panel";
+  if (missingWords.length) {
+    const notice = document.createElement("p");
+    notice.className = "quiz-notice";
+    notice.textContent = `글자가 들어간 낱말이 없는 글자는 정답에서 제외했어요: ${missingWords.join(", ")}`;
+    panel.appendChild(notice);
+  }
   const progress = document.createElement("p");
   progress.className = "quiz-status";
   progress.textContent = `${index + 1} / ${order.length}`;
@@ -328,7 +382,7 @@ function showCommonLetterQuiz(order, index) {
         blank.setAttribute("aria-label", answer);
         blank.classList.add("filled");
       });
-      status.textContent = `정답이에요! 공통 글자는 ‘${answer}’예요.`;
+      status.textContent = `정답이에요! 글자는 ‘${answer}’예요.`;
       speak(answer);
 
       if (index + 1 < order.length) {
@@ -336,7 +390,7 @@ function showCommonLetterQuiz(order, index) {
         next.className = "back-to-picker";
         next.type = "button";
         next.textContent = "다음 문제";
-        next.addEventListener("click", () => showCommonLetterQuiz(order, index + 1));
+        next.addEventListener("click", () => showCommonLetterQuiz(order, index + 1, missingWords));
         panel.appendChild(next);
       } else {
         const complete = document.createElement("div");
@@ -360,7 +414,7 @@ function showCommonLetterQuiz(order, index) {
 
 function startGame() {
   const targetWords = wordGroups.get(activeSyllable) || [];
-  const allWords = [...new Set([...wordGroups.values()].flat())];
+  const allWords = [...new Set([...currentWordGroups().values()].flat())];
   if (!targetWords.length || allWords.length < 2) {
     stageContent.innerHTML = '<p class="load-error">게임을 시작할 단어가 충분하지 않아요.</p>';
     return;
